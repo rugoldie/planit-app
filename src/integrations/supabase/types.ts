@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -23,6 +23,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -58,6 +59,7 @@ export type Database = {
           sender_id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -93,6 +95,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -127,6 +130,7 @@ export type Database = {
           photo_url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -180,6 +184,7 @@ export type Database = {
           updated_at: string
           vibe: string | null
         }
+        ComputedFields: never
         Insert: {
           bg_color?: string | null
           bg_photo?: string | null
@@ -246,6 +251,7 @@ export type Database = {
           requester_id: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -302,6 +308,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string | null
@@ -332,6 +339,7 @@ export type Database = {
           poll_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -361,21 +369,22 @@ export type Database = {
           created_at: string | null
           event_id: string
           id: string
-          options: Json
+          options: NonNullable<Json>
           question: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_id: string
           id?: string
-          options: Json
+          options: NonNullable<Json>
           question: string
         }
         Update: {
           created_at?: string | null
           event_id?: string
           id?: string
-          options?: Json
+          options?: NonNullable<Json>
           question?: string
         }
         Relationships: [
@@ -400,6 +409,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -433,6 +443,7 @@ export type Database = {
           user_id: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           name?: string | null
