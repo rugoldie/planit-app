@@ -887,11 +887,7 @@ const GuestEventView = () => {
               html={buildIt.builtHtml!}
               title={event.title || "Event page"}
               offsetPx={58}
-              onCtaClick={() => {
-                // eslint-disable-next-line no-console
-                console.log("[GuestEventView] onCtaClick fired, opening RSVP bar");
-                setBuildItRsvpOpen(true);
-              }}
+              onCtaClick={() => setBuildItRsvpOpen(true)}
             />
           </div>
         </>

@@ -1155,11 +1155,7 @@ const EventView = () => {
               title={event.title || "Event page"}
               offsetPx={58}
               editable={buildIt.textEditOpen}
-              onCtaClick={() => {
-                // eslint-disable-next-line no-console
-                console.log("[EventView] onCtaClick fired, opening RSVP bar");
-                setBuildItRsvpOpen(true);
-              }}
+              onCtaClick={() => setBuildItRsvpOpen(true)}
             />
           </div>
         </>
@@ -4089,6 +4085,18 @@ const EventView = () => {
                 {buildIt.hasBuiltPage ? "Edit built page" : "Build It"}
               </span>
             </button>
+            {/* Straight into tap-to-edit text mode, skipping the AI chat.
+                Lived in a floating button next to the ✦ FAB until both were
+                removed for overlapping the generated page's RSVP button. */}
+            {buildIt.hasBuiltPage && (
+              <button
+                onClick={() => { setShowMenu(false); buildIt.openTextEdit(); }}
+                className="flex items-center gap-3 px-4 py-3.5 w-full text-left transition-colors hover:bg-white/5"
+              >
+                <Pencil className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                <span className="text-sm font-semibold text-white">Edit text directly</span>
+              </button>
+            )}
             {/* On a Build It page, editing goes through the chat above - a
                 second "Edit event" entry into the old HostEvent.tsx form
                 would let title/date/location drift out of sync with what's

@@ -1,7 +1,6 @@
 import { Check, RotateCcw } from "lucide-react";
 import BuildItSheet from "@/components/buildit/BuildItSheet";
 import BuildItEditPanel from "@/components/buildit/BuildItEditPanel";
-import BuildItFab, { BuildItTextEditFab } from "@/components/buildit/BuildItFab";
 import type { useBuildIt } from "@/hooks/useBuildIt";
 
 const COVO_ACCENT = "#3b82f6";
@@ -67,6 +66,10 @@ const ResultBar = ({ onRegenerate, onSave }: { onRegenerate: () => void; onSave:
  * Renders nothing for guests except (implicitly) nothing at all — the built
  * page itself is rendered by the parent via BuiltPageFrame.
  *
+ * Once a page exists, the edit entry points live in the host "⋮" menu rather
+ * than in floating buttons: a FAB pinned above the bottom bar sat on top of
+ * the generated page's own RSVP button on mobile, swallowing the tap.
+ *
  * Text-edit mode's own top bar (Cancel / Done) is rendered by the page, not
  * here — it replaces the page's normal nav header in place, and needs the
  * BuiltPageFrame ref this component doesn't have access to.
@@ -77,13 +80,6 @@ const BuildItOverlays = ({ buildIt }: { buildIt: ReturnType<typeof useBuildIt> }
   return (
     <>
       {!buildIt.hasBuiltPage && !buildIt.sheetOpen && <EntryButton onClick={buildIt.openSheet} />}
-
-      {buildIt.hasBuiltPage && !buildIt.editOpen && !buildIt.textEditOpen && (
-        <>
-          <BuildItFab onClick={buildIt.openEdit} />
-          <BuildItTextEditFab onClick={buildIt.openTextEdit} />
-        </>
-      )}
 
       {buildIt.hasBuiltPage && buildIt.justGenerated && !buildIt.textEditOpen && (
         <ResultBar onRegenerate={buildIt.regenerate} onSave={buildIt.confirmSaved} />
