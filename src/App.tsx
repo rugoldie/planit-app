@@ -72,6 +72,7 @@ const App = () => (
                 </EventErrorBoundary>
               }
             />
+            <Route path="/invite/:code" element={<EventErrorBoundary><InviteFriends /></EventErrorBoundary>} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/u/:userId" element={<UserProfile />} />
             <Route path="/onboarding" element={<Onboarding />} />

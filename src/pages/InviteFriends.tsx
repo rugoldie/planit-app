@@ -163,7 +163,7 @@ const InviteFriends = () => {
     await supabase.from("events").update({ capacity: value }).eq("id", event.id);
   };
 
-  const shareLink = event ? `${window.location.origin}/guest/${event.code}` : "";
+  const shareLink = event ? `https://covo.host/guest/${event.code}` : "";
 
   const copyCode = () => {
     if (!event) return;

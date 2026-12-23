@@ -862,13 +862,6 @@ const EventView = () => {
     toast.success("Deadline saved");
   };
 
-  const shareEvent = () => {
-    const link = `${window.location.origin}/join/${event.code}`;
-    navigator.clipboard.writeText(link);
-    toast.success("Event link copied!");
-    setShowMenu(false);
-  };
-
   const rsvpLabel = rsvp === "yes" ? "You're going! 🎉" : rsvp === "no" ? "You're not going 👎" : "You're a maybe 🤷";
   const getInitials = (name: string) => name.charAt(0).toUpperCase();
   const formatTime = (ts: string) => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -4117,7 +4110,7 @@ const EventView = () => {
               </button>
             )}
             <button
-              onClick={shareEvent}
+              onClick={() => { navigate(`/invite/${event.code}`); setShowMenu(false); }}
               className="flex items-center gap-3 px-4 py-3.5 w-full text-left transition-colors hover:bg-white/5"
             >
               <Share2 className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
