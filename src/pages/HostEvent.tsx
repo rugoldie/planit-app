@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Upload, Copy, Share2, Users, Check } from "lucide-react";
+import { ArrowLeft, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import bgNeonCity from "@/assets/bg-neon-city.jpg";
@@ -21,6 +20,7 @@ import {
 import { VintageCircles, VintageDivider, VintageHostDivider } from "@/components/layouts/VintageLayout";
 import BuildItSheet, { type BuildItFormValues } from "@/components/buildit/BuildItSheet";
 import { describeDateTime, generateBuiltPage } from "@/lib/buildIt";
+import { generateCode } from "@/lib/eventCode";
 
 const PALETTE_COLORS = [
   { name: "White", hsl: "0 0% 100%" },
@@ -346,13 +346,6 @@ const TEMPLATES = [
 
 const TEXT_SIZES = ["Small", "Medium", "Large"] as const;
 
-const generateCode = () => {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-  return code;
-};
-
 const autoExpand = (e: React.FormEvent<HTMLTextAreaElement>) => {
   const t = e.currentTarget;
   t.style.height = "auto";
@@ -381,8 +374,6 @@ const HostEvent = () => {
   const [bubbleTextColor, setBubbleTextColor] = useState("0 0% 10%");
   const [customAccentHex, setCustomAccentHex] = useState<string | null>(null);
   const [capacity, setCapacity] = useState<string>("");
-  const [showCode, setShowCode] = useState(false);
-  const [eventCode, setEventCode] = useState("");
   const [uploadedPhoto, setUploadedPhoto] = useState<string | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
   const [gradientColor, setGradientColor] = useState(GRADIENT_COLORS[0].color);
@@ -405,12 +396,6 @@ const HostEvent = () => {
   const [customLayout, setCustomLayout] = useState<"cards" | "editorial" | "ocean">("cards");
   const [bubbleStyle, setBubbleStyle] = useState<"frosted" | "solid" | "outlined">("frosted");
   const [rsvpDeadline, setRsvpDeadline] = useState("");
-  const [showInviteDrawer, setShowInviteDrawer] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [inviteFriends, setInviteFriends] = useState<{user_id: string; name: string; avatar_url: string | null}[]>([]);
-  const [inviteSelected, setInviteSelected] = useState<Set<string>>(new Set());
-  const [inviting, setInviting] = useState(false);
-  const [loadingFriends, setLoadingFriends] = useState(false);
   const customContainerRef = useRef<HTMLDivElement>(null);
 
   // Load event data if editing
@@ -454,7 +439,6 @@ const HostEvent = () => {
           setGradientColor(data.gradient_color || GRADIENT_COLORS[0].color);
           setFontStyle(data.font_style || "Elegant");
           setTemplateName((data as any).template_name || "planit-noir");
-          setEventCode(editCode);
           setEventId(data.id);
           const bp = data.bg_photo;
           const isCssGradient = !!(bp && (
@@ -498,55 +482,6 @@ const HostEvent = () => {
     return () => { cancelled = true; };
   }, [editCode]);
 
-  const loadFriendsForInvite = async () => {
-    if (!user) return;
-    setLoadingFriends(true);
-    const { data: friendships } = await (supabase as any)
-      .from("friendships")
-      .select("*")
-      .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`)
-      .eq("status", "accepted");
-    if (friendships?.length) {
-      const otherIds = friendships.map((f: any) =>
-        f.requester_id === user.id ? f.recipient_id : f.requester_id
-      );
-      // `profiles` RLS only allows reading your own row, so a plain
-      // `profiles` query here silently dropped every friend - same RLS
-      // gotcha documented in Friends.tsx. `profiles_public` is readable
-      // cross-user.
-      const { data: profiles } = await supabase
-        .from("profiles_public")
-        .select("user_id, name, avatar_url")
-        .in("user_id", otherIds);
-      setInviteFriends(profiles || []);
-    } else {
-      setInviteFriends([]);
-    }
-    setLoadingFriends(false);
-  };
-
-  const sendInvites = async () => {
-    if (!eventCode || inviteSelected.size === 0) return;
-    setInviting(true);
-    // Get the event id from eventCode
-    const { data: evData } = await supabase.from("events").select("id").eq("code", eventCode).single();
-    if (evData) {
-      const rows = [...inviteSelected].map((uid) => ({
-        event_id: evData.id,
-        user_id: uid,
-        rsvp_status: "invited",
-      }));
-      const { error } = await supabase.from("event_guests").upsert(rows, { onConflict: "event_id,user_id" });
-      if (error) {
-        toast({ title: "Couldn't send invites", description: error.message, variant: "destructive" });
-        setInviting(false);
-        return;
-      }
-    }
-    setInviting(false);
-    setShowInviteDrawer(false);
-    setInviteSelected(new Set());
-  };
 
   const handleCreate = async () => {
     if (!title.trim()) {
@@ -655,12 +590,11 @@ const HostEvent = () => {
             const fallback = withFallback({ ...eventData, code: newCode }, retryError);
             if (fallback) ({ error: retryError } = await supabase.from("events").insert(fallback));
           }
-          if (!retryError) { setEventCode(newCode); setShowCode(true); }
+          if (!retryError) navigate("/event/" + newCode, { state: { justCreated: true } });
         }
         return;
       }
-      setEventCode(code);
-      setShowCode(true);
+      navigate("/event/" + code, { state: { justCreated: true } });
     }
   };
 
@@ -726,7 +660,7 @@ const HostEvent = () => {
         visualDescription: values.look.trim(),
       });
       // generateBuiltPage's edge function already persisted built_page_html.
-      navigate("/event/" + createdEvent.code);
+      navigate("/event/" + createdEvent.code, { state: { justCreated: true } });
     } catch (err: any) {
       setBuildItGenError(err?.message ?? "Something went wrong. Please try again.");
     } finally {
@@ -746,22 +680,6 @@ const HostEvent = () => {
   };
 
 
-  const eventUrl = eventCode ? `${window.location.origin}/event/${eventCode}` : "";
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(eventUrl);
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
-  };
-
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({ title: `Join ${title || "my event"} on Covo!`, url: eventUrl });
-    } else {
-      handleCopy();
-    }
-  };
-
   const isDarkBubble = (() => {
     const parts = bubbleColor.split(/\s+/);
     const lightness = parseFloat(parts[parts.length - 1]);
@@ -773,179 +691,6 @@ const HostEvent = () => {
     return (
       <div className="flex items-center justify-center min-h-screen" style={{ backgroundColor: "#1a1a1a" }}>
         <p className="text-white/50 text-sm">Loading event...</p>
-      </div>
-    );
-  }
-
-  if (showCode) {
-    const previewBgKey = bgPreset?.startsWith("planit-pattern:") || bgPreset?.startsWith("solid-") ? bgPreset : null;
-    const previewCssGradient = bgPreset && (bgPreset.includes("gradient") || bgPreset.startsWith("radial")) ? bgPreset : null;
-    const previewFontFam = FONT_MAP[fontStyle] || FONT_MAP["Bold"];
-    const previewBgStyle: React.CSSProperties = previewBgKey
-      ? getPatternBgStyle(previewBgKey)
-      : previewCssGradient
-        ? { background: bgPreset! }
-        : bgPhoto
-          ? { backgroundImage: `url(${bgPhoto})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : bgColor
-            ? { backgroundColor: `hsl(${bgColor})` }
-            : { backgroundColor: "#1a1a1a" };
-    return (
-      <div className="h-screen bg-background flex flex-col overflow-hidden">
-        {/* Header: back + live badge + event name */}
-        <div className="px-5 pt-12 pb-3 shrink-0">
-          <button onClick={() => navigate("/home")} className="mb-3">
-            <ArrowLeft className="w-6 h-6 text-muted-foreground" />
-          </button>
-          <div className="flex items-center gap-2 mb-1.5">
-            <div className="w-2 h-2 rounded-full bg-[#2563eb]" style={{ boxShadow: "0 0 6px #2563eb" }} />
-            <span className="text-xs font-semibold text-muted-foreground">Event is live</span>
-          </div>
-          <p className="text-[22px] font-bold text-foreground leading-tight">{title || "Your Event"}</p>
-        </div>
-
-        {/* Body */}
-        <div className="flex flex-col px-5 gap-3 flex-1 pb-8">
-          {/* Mini preview card */}
-          <div style={{ position: "relative", height: "130px", borderRadius: "16px", overflow: "hidden", flexShrink: 0, ...previewBgStyle }}>
-            {previewBgKey?.startsWith("planit-pattern:") && <PatternOverlay patternKey={previewBgKey} />}
-            {bgPhoto && <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.38)", zIndex: 1 }} />}
-            <div style={{ position: "absolute", inset: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}>
-              <p style={{ fontFamily: previewFontFam, fontSize: "22px", fontWeight: 900, color: fontColor || "#fff", lineHeight: 1.05, textAlign: "center" }}>{title || "Your Event"}</p>
-            </div>
-          </div>
-
-          {/* Event code row */}
-          <div className="flex items-center bg-card border border-border rounded-xl px-4 py-3 shrink-0">
-            <div className="flex-1 min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Event code</p>
-              <p className="font-black text-foreground text-lg tracking-[0.18em]" style={{ fontFamily: "'Courier New', monospace" }}>{eventCode}</p>
-            </div>
-            <button
-              onClick={handleCopy}
-              className="ml-3 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-              style={{ backgroundColor: linkCopied ? "#2563eb" : "rgba(255,255,255,0.07)" }}
-            >
-              {linkCopied
-                ? <Check className="w-4 h-4" style={{ color: "#111" }} />
-                : <Copy className="w-4 h-4 text-muted-foreground" />}
-            </button>
-          </div>
-
-          {/* Share button */}
-          <button
-            onClick={handleShare}
-            className="w-full rounded-xl py-3.5 font-bold text-sm flex items-center justify-center gap-2 shrink-0"
-            style={{ background: "#2563eb", color: "#ffffff", border: "none" }}
-          >
-            <Share2 className="w-4 h-4" /> Share event
-          </button>
-
-          {/* Invite friends */}
-          <button
-            type="button"
-            onClick={() => { setShowInviteDrawer(true); loadFriendsForInvite(); }}
-            className="w-full rounded-xl py-3.5 font-bold text-sm flex items-center justify-center gap-2 bg-card border border-border text-foreground shrink-0"
-          >
-            <Users className="w-4 h-4" /> Invite friends
-          </button>
-
-          {/* Guest limit */}
-          <div className="flex items-center gap-3 bg-card border border-border rounded-xl px-4 py-3 shrink-0">
-            <div className="flex-1">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Guest limit</p>
-              <input
-                type="number"
-                min="1"
-                value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
-                onBlur={async () => {
-                  if (!eventCode) return;
-                  await (supabase as any).from("events").update({ capacity: capacity ? parseInt(capacity) : null }).eq("code", eventCode);
-                }}
-                placeholder="Unlimited"
-                className="w-full bg-transparent text-foreground font-semibold text-sm outline-none placeholder:text-muted-foreground/50"
-              />
-            </div>
-            <span className="text-muted-foreground text-xs">guests max</span>
-          </div>
-
-          {/* Divider */}
-          <div className="h-px bg-border shrink-0" />
-
-          {/* View event */}
-          <button
-            onClick={() => navigate("/event/" + eventCode)}
-            className="w-full rounded-xl py-3.5 font-bold text-sm flex items-center justify-center gap-1 border shrink-0"
-            style={{ borderColor: "#2563eb", color: "#2563eb", backgroundColor: "transparent", fontFamily: "'Fredoka', sans-serif" }}
-          >
-            View event <span style={{ marginLeft: 2 }}>→</span>
-          </button>
-        </div>
-
-        {/* Invite friends drawer */}
-        <Drawer open={showInviteDrawer} onOpenChange={setShowInviteDrawer}>
-          <DrawerContent className="bg-background border-t border-border max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border">
-              <h2 className="text-lg font-bold text-foreground">Invite friends</h2>
-              {inviteSelected.size > 0 && (
-                <button
-                  type="button"
-                  onClick={sendInvites}
-                  disabled={inviting}
-                  className="text-sm font-bold px-4 py-1.5 rounded-full disabled:opacity-50"
-                  style={{ background: "#2563eb", color: "#ffffff", border: "none" }}
-                >
-                  {inviting ? "Sending..." : `Invite ${inviteSelected.size}`}
-                </button>
-              )}
-            </div>
-            <div className="flex-1 overflow-y-auto px-5 py-4">
-              {loadingFriends ? (
-                <p className="text-sm text-muted-foreground text-center py-8">Loading friends...</p>
-              ) : inviteFriends.length === 0 ? (
-                <div className="text-center py-10">
-                  <p className="text-sm text-muted-foreground">No friends to invite yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Add friends from the Friends page first</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {inviteFriends.map((f) => {
-                    const selected = inviteSelected.has(f.user_id);
-                    return (
-                      <button
-                        type="button"
-                        key={f.user_id}
-                        onClick={() => setInviteSelected(prev => {
-                          const next = new Set(prev);
-                          if (next.has(f.user_id)) next.delete(f.user_id); else next.add(f.user_id);
-                          return next;
-                        })}
-                        className="w-full flex items-center gap-3 bg-card rounded-2xl px-4 py-3 border transition-colors"
-                        style={{ borderColor: selected ? "#2563eb" : "hsl(var(--border))" }}
-                      >
-                        <div className="w-10 h-10 rounded-full overflow-hidden bg-secondary flex items-center justify-center shrink-0">
-                          {f.avatar_url ? (
-                            <img src={f.avatar_url} alt="" className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="font-bold text-foreground text-sm">{f.name.charAt(0).toUpperCase()}</span>
-                          )}
-                        </div>
-                        <span className="flex-1 text-left font-semibold text-foreground text-sm">{f.name}</span>
-                        <div
-                          className="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                          style={{ borderColor: selected ? "#2563eb" : "#555", backgroundColor: selected ? "#2563eb" : "transparent" }}
-                        >
-                          {selected && <Check className="w-3 h-3" style={{ color: "#fff" }} />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </DrawerContent>
-        </Drawer>
       </div>
     );
   }

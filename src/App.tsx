@@ -14,6 +14,7 @@ import Home from "./pages/Home";
 import HostEvent from "./pages/HostEvent";
 import EventView from "./pages/EventView";
 import JoinEvent from "./pages/JoinEvent";
+import InviteFriends from "./pages/InviteFriends";
 import GuestEventView from "./pages/GuestEventView";
 import Profile from "./pages/Profile";
 import UserProfile from "./pages/UserProfile";
