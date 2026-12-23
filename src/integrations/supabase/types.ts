@@ -165,6 +165,7 @@ export type Database = {
           built_page_html: string | null
           capacity: number | null
           code: string
+          code_enabled: boolean
           created_at: string
           custom_layout: string | null
           date_time: string | null
@@ -194,6 +195,7 @@ export type Database = {
           built_page_html?: string | null
           capacity?: number | null
           code: string
+          code_enabled?: boolean
           created_at?: string
           custom_layout?: string | null
           date_time?: string | null
@@ -222,6 +224,7 @@ export type Database = {
           built_page_html?: string | null
           capacity?: number | null
           code?: string
+          code_enabled?: boolean
           created_at?: string
           custom_layout?: string | null
           date_time?: string | null
